@@ -73,7 +73,7 @@ memmap2 = { version = "0.9.11", optional = true }
 moka = { version = "0.12", optional = true, features = ["future"] }
 object_store = { version = "0.14.0", optional = true, default-features = false, features = ["tokio"] }
 reqwest = { version = "0.13.1", default-features = false, optional = true }
-rust-s3 = { version = "0.38.0", optional = true, default-features = false, features = ["fail-on-err"] }
+rust-s3 = { version = "0.39.0", optional = true, default-features = false, features = ["fail-on-err"] }
 serde = { version = "1", optional = true }
 serde_json = { version = "1", optional = true }
 thiserror = "2"
@@ -87,7 +87,7 @@ rustix = { version = "1", optional = true }
 
 [dev-dependencies]
 criterion = { version = "0.8", default-features = false, features = ["async_tokio", "cargo_bench_support"] }
-rstest = "0.28.0"
+rstest = "0.29.1"
 tempfile = "3.13.0"
 tokio = { version = "1", features = ["test-util", "macros", "rt", "sync"] }
 
