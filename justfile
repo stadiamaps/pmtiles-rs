@@ -18,7 +18,7 @@ export RUST_BACKTRACE := env('RUST_BACKTRACE', if ci_mode == '1' {'1'} else {'0'
 fuzz_args := '-max_len=65536 -timeout=10'
 
 # Features that build for wasm; `moka`, the local file and the network backends do not
-wasm_features := 'brotli,iter,object-store,tilejson,write,zstd'
+wasm_features := 'brotli,gzip,iter,object-store,tilejson,write,zstd'
 # Features tested on WASI; `zstd` needs a WASI C library to build there
 wasi_features := replace(wasm_features, ',zstd', '')
 
@@ -36,6 +36,7 @@ build:
 # Check that the wasm features build for `wasm32-unknown-unknown`
 check-wasm:
     rustup target add wasm32-unknown-unknown
+    cargo check --target wasm32-unknown-unknown --lib --no-default-features
     cargo check --target wasm32-unknown-unknown --lib --no-default-features --features {{wasm_features}}
 
 # Quick compile without building a binary
@@ -47,6 +48,7 @@ check:
     @echo "--------------  Checking individual crate features"
     cargo check --workspace --all-targets --no-default-features --features aws-s3-async
     cargo check --workspace --all-targets --no-default-features --features file-async-tokio
+    cargo check --workspace --all-targets --no-default-features --features gzip
     cargo check --workspace --all-targets --no-default-features --features http-async
     cargo check --workspace --all-targets --no-default-features --features iter
     cargo check --workspace --all-targets --no-default-features --features mmap-async-tokio
@@ -167,11 +169,13 @@ test-wasm:  (cargo-install 'wasmtime' 'wasmtime-cli')
 test:
     cargo test --workspace --features __all_non_conflicting --all-targets
     cargo test --doc --workspace --features __all_non_conflicting
-    @echo "--------------  Testing default features only"
+    @echo "--------------  Testing default features only, and none at all"
     cargo test --workspace --all-targets
+    cargo test --workspace --all-targets --no-default-features
     @echo "--------------  Testing individual crate features"
     cargo test --workspace --all-targets --no-default-features --features aws-s3-async
     cargo test --workspace --all-targets --no-default-features --features file-async-tokio
+    cargo test --workspace --all-targets --no-default-features --features gzip
     cargo test --workspace --all-targets --no-default-features --features http-async
     cargo test --workspace --all-targets --no-default-features --features iter
     cargo test --workspace --all-targets --no-default-features --features mmap-async-tokio

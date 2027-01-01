@@ -245,13 +245,29 @@ mod tests {
     use std::fs;
 
     use super::*;
-    use crate::tests::{RASTER_FILE, VECTOR_FILE};
-    use crate::{Compression, HashMapCache, PmtError, TileCoord};
+    use crate::tests::RASTER_FILE;
+    #[cfg(feature = "gzip")]
+    use crate::tests::VECTOR_FILE;
+    use crate::{Compression, PmtError};
+    #[cfg(feature = "gzip")]
+    use crate::{HashMapCache, TileCoord};
 
+    #[cfg(feature = "gzip")]
     fn memory(path: &str) -> PmTilesReader<Bytes> {
         PmTilesReader::try_from_source(Bytes::from(fs::read(path).unwrap())).unwrap()
     }
 
+    #[cfg(not(feature = "gzip"))]
+    #[test]
+    fn rejects_gzip_without_feature() {
+        let data = Bytes::from(fs::read(RASTER_FILE).unwrap());
+        assert!(matches!(
+            PmTilesReader::try_from_source(data),
+            Err(PmtError::UnsupportedCompression(Compression::Gzip))
+        ));
+    }
+
+    #[cfg(feature = "gzip")]
     #[test]
     fn reads_tiles_from_memory() {
         let reader = memory(RASTER_FILE);
@@ -265,7 +281,7 @@ mod tests {
         assert!(missing.unwrap().is_none());
     }
 
-    #[cfg(any(unix, windows))]
+    #[cfg(all(feature = "gzip", any(unix, windows)))]
     #[test]
     fn file_matches_memory() {
         let from_file = PmTilesReader::new_with_path(VECTOR_FILE).unwrap();
@@ -306,7 +322,7 @@ mod tests {
     }
 
     /// A header that claims more metadata than the file holds is an error, not an abort.
-    #[cfg(all(any(unix, windows), target_pointer_width = "64"))]
+    #[cfg(all(feature = "gzip", any(unix, windows), target_pointer_width = "64"))]
     #[test]
     fn rejects_metadata_longer_than_the_file() {
         let mut data = fs::read(RASTER_FILE).unwrap();
@@ -322,6 +338,7 @@ mod tests {
         ));
     }
 
+    #[cfg(feature = "gzip")]
     #[test]
     fn decompresses_tiles_and_metadata() {
         let reader = memory(VECTOR_FILE);
@@ -333,6 +350,7 @@ mod tests {
         assert!(reader.get_metadata().unwrap().starts_with('{'));
     }
 
+    #[cfg(feature = "gzip")]
     #[test]
     fn reads_leaf_directories_with_a_cache() {
         let data = Bytes::from(fs::read("fixtures/leaf.pmtiles").unwrap());
@@ -352,7 +370,7 @@ mod tests {
         ));
     }
 
-    #[cfg(feature = "iter")]
+    #[cfg(all(feature = "gzip", feature = "iter"))]
     #[test]
     fn iterates_over_entries() {
         let reader = memory(VECTOR_FILE);
@@ -366,7 +384,7 @@ mod tests {
         assert!(count > 0);
     }
 
-    #[cfg(feature = "tilejson")]
+    #[cfg(all(feature = "gzip", feature = "tilejson"))]
     #[test]
     fn parses_tilejson() {
         let tilejson = memory(VECTOR_FILE).parse_tilejson(Vec::new()).unwrap();

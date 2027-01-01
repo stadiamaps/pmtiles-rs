@@ -4,6 +4,7 @@ use std::io::{self, Write};
 use brotli::CompressorWriter;
 #[cfg(feature = "brotli")]
 use brotli::enc::BrotliEncoderParams;
+#[cfg(feature = "gzip")]
 use flate2::write::GzEncoder;
 
 use crate::{Compression, PmtError, PmtResult};
@@ -61,9 +62,11 @@ impl Compressor for NoCompression {
 }
 
 /// Gzip compression. Wraps [`flate2::Compression`] for level configuration.
+#[cfg(feature = "gzip")]
 #[derive(Default)]
 pub(crate) struct GzipCompressor(pub(crate) flate2::Compression);
 
+#[cfg(feature = "gzip")]
 impl Compressor for GzipCompressor {
     fn compression(&self) -> Compression {
         Compression::Gzip
@@ -179,6 +182,7 @@ impl From<Compression> for Box<dyn Compressor> {
     fn from(compression: Compression) -> Self {
         match compression {
             Compression::None => Box::new(NoCompression),
+            #[cfg(feature = "gzip")]
             Compression::Gzip => Box::new(GzipCompressor::default()),
             #[cfg(feature = "brotli")]
             Compression::Brotli => Box::new(BrotliCompressor::default()),
@@ -242,7 +246,7 @@ mod tests {
     /// compressing a long input, or in the last block, which is where a short input is written.
     #[rstest::rstest]
     #[case(Compression::None)]
-    #[case(Compression::Gzip)]
+    #[cfg_attr(feature = "gzip", case(Compression::Gzip))]
     #[cfg_attr(feature = "brotli", case(Compression::Brotli))]
     #[cfg_attr(feature = "zstd", case(Compression::Zstd))]
     fn write_errors_are_returned(
@@ -264,7 +268,7 @@ mod tests {
     /// A failed flush returns the writer's error with every compression.
     #[rstest::rstest]
     #[case(Compression::None)]
-    #[case(Compression::Gzip)]
+    #[cfg_attr(feature = "gzip", case(Compression::Gzip))]
     #[cfg_attr(feature = "brotli", case(Compression::Brotli))]
     #[cfg_attr(feature = "zstd", case(Compression::Zstd))]
     fn flush_errors_are_returned(#[case] compression: Compression) {
@@ -279,7 +283,7 @@ mod tests {
     /// An error from the input is returned with every compression when the writer has none.
     #[rstest::rstest]
     #[case(Compression::None)]
-    #[case(Compression::Gzip)]
+    #[cfg_attr(feature = "gzip", case(Compression::Gzip))]
     #[cfg_attr(feature = "brotli", case(Compression::Brotli))]
     #[cfg_attr(feature = "zstd", case(Compression::Zstd))]
     fn input_errors_are_returned(#[case] compression: Compression) {

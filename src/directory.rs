@@ -274,18 +274,28 @@ impl Iterator for DirEntryCoordsIter<'_> {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(feature = "gzip")]
     use std::fs::File;
+    #[cfg(feature = "gzip")]
     use std::io::{BufReader, Read as _};
 
-    use bytes::{Bytes, BytesMut};
+    use bytes::Bytes;
+    #[cfg(feature = "gzip")]
+    use bytes::BytesMut;
     use integer_encoding::VarIntWriter as _;
     use rstest::rstest;
 
+    #[cfg(feature = "gzip")]
+    use crate::Header;
+    #[cfg(feature = "gzip")]
     use crate::header::HEADER_SIZE;
+    #[cfg(feature = "gzip")]
     use crate::tests::RASTER_FILE;
+    #[cfg(feature = "gzip")]
     use crate::tile::test::coord;
-    use crate::{Directory, Header, MAX_TILE_ID, PmtError};
+    use crate::{Directory, MAX_TILE_ID, PmtError};
 
+    #[cfg(feature = "gzip")]
     fn read_root_directory(file: &str) -> Directory {
         let test_file = File::open(file).unwrap();
         let mut reader = BufReader::new(test_file);
@@ -304,6 +314,7 @@ mod tests {
         Directory::try_from(decompressed).unwrap()
     }
 
+    #[cfg(feature = "gzip")]
     #[test]
     fn root_directory() {
         let directory = read_root_directory(RASTER_FILE);
@@ -331,6 +342,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "gzip")]
     #[test]
     fn entry_getters() {
         let directory = read_root_directory(RASTER_FILE);
@@ -397,6 +409,7 @@ mod tests {
             }
         }
 
+        #[cfg(feature = "gzip")]
         #[test]
         fn write_directory() {
             use crate::writer::WriteTo as _;
@@ -430,7 +443,7 @@ mod tests {
         // The first entry has length 1 instead of 0, which the spec does not allow
         #[rstest]
         #[case(Compression::None)]
-        #[case(Compression::Gzip)]
+        #[cfg_attr(feature = "gzip", case(Compression::Gzip))]
         #[cfg_attr(feature = "brotli", case(Compression::Brotli))]
         #[cfg_attr(feature = "zstd", case(Compression::Zstd))]
         fn directory_roundtrip(#[case] compression: Compression) {

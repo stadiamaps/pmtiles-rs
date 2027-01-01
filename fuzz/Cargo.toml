@@ -34,7 +34,7 @@ futures-executor = "0.3"
 futures-util = "0.3"
 libfuzzer-sys = "0.4"
 # The harness runs the reader with `futures-executor`, without Tokio
-pmtiles = { path = "..", default-features = false, features = ["brotli", "iter", "tilejson", "zstd"] }
+pmtiles = { path = "..", default-features = false, features = ["brotli", "gzip", "iter", "tilejson", "zstd"] }
 
 [lints.rust]
 unsafe_code = "forbid"

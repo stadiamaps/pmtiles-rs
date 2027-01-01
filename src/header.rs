@@ -215,32 +215,43 @@ impl Compression {
 
     /// Decompresses bytes that are already in memory, so there is no I/O to wait for.
     pub(crate) fn decompress(self, bytes: Bytes) -> PmtResult<Bytes> {
+        #[cfg(any(feature = "gzip", feature = "brotli", feature = "zstd"))]
         use std::io::Read as _;
 
+        #[cfg(feature = "gzip")]
         use flate2::bufread::GzDecoder;
 
         if self == Self::None {
             return Ok(bytes);
         }
 
-        let mut decompressed_bytes = Vec::with_capacity(bytes.len() * 2);
-        match self {
-            Self::Gzip => {
-                GzDecoder::new(&bytes[..]).read_to_end(&mut decompressed_bytes)?;
+        #[cfg(any(feature = "gzip", feature = "brotli", feature = "zstd"))]
+        {
+            let mut decompressed_bytes = Vec::with_capacity(bytes.len() * 2);
+            match self {
+                #[cfg(feature = "gzip")]
+                Self::Gzip => {
+                    GzDecoder::new(&bytes[..]).read_to_end(&mut decompressed_bytes)?;
+                }
+                #[cfg(feature = "brotli")]
+                Self::Brotli => {
+                    brotli::Decompressor::new(&bytes[..], 4096)
+                        .read_to_end(&mut decompressed_bytes)?;
+                }
+                #[cfg(feature = "zstd")]
+                Self::Zstd => {
+                    zstd::stream::read::Decoder::with_buffer(&bytes[..])?
+                        .read_to_end(&mut decompressed_bytes)?;
+                }
+                v => return Err(PmtError::UnsupportedCompression(v)),
             }
-            #[cfg(feature = "brotli")]
-            Self::Brotli => {
-                brotli::Decompressor::new(&bytes[..], 4096).read_to_end(&mut decompressed_bytes)?;
-            }
-            #[cfg(feature = "zstd")]
-            Self::Zstd => {
-                zstd::stream::read::Decoder::with_buffer(&bytes[..])?
-                    .read_to_end(&mut decompressed_bytes)?;
-            }
-            v => return Err(PmtError::UnsupportedCompression(v)),
-        }
 
-        Ok(Bytes::from(decompressed_bytes))
+            Ok(Bytes::from(decompressed_bytes))
+        }
+        #[cfg(not(any(feature = "gzip", feature = "brotli", feature = "zstd")))]
+        {
+            Err(PmtError::UnsupportedCompression(self))
+        }
     }
 }
 
