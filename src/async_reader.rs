@@ -626,7 +626,7 @@ pub trait AsyncBackend {
 }
 
 #[cfg(test)]
-#[cfg(all(feature = "file-async-tokio", any(unix, windows)))]
+#[cfg(all(feature = "file-async-tokio", feature = "gzip", any(unix, windows)))]
 mod tests {
     use std::pin::pin;
     #[cfg(feature = "iter")]

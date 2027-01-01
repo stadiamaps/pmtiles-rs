@@ -368,11 +368,13 @@ fn nanos(duration: Duration) -> u64 {
 
 #[cfg(test)]
 mod tests {
+    use std::env;
+    #[cfg(any(target_os = "linux", feature = "gzip"))]
+    use std::fs;
     use std::io::Write as _;
     #[cfg(target_os = "linux")]
     use std::num::NonZeroU64;
     use std::path::PathBuf;
-    use std::{env, fs};
 
     #[cfg(target_os = "linux")]
     use rustix::fs::{Advice, fadvise};
@@ -380,9 +382,11 @@ mod tests {
 
     use super::*;
     use crate::tests::RASTER_FILE;
+    #[cfg(feature = "gzip")]
     use crate::{HashMapCache, TileCoord};
 
     /// A tile that the raster fixture has.
+    #[cfg(feature = "gzip")]
     fn tile() -> TileCoord {
         TileCoord::new(3, 4, 2).unwrap()
     }
@@ -405,6 +409,7 @@ mod tests {
     }
 
     /// Copies the raster fixture to a temporary directory.
+    #[cfg(feature = "gzip")]
     fn copy_fixture() -> (TempDir, PathBuf) {
         let dir = TempDir::new().unwrap();
         let path = dir.path().join("raster.pmtiles");
@@ -413,6 +418,7 @@ mod tests {
     }
 
     /// Opens a cached reader, and checks that it reads a tile.
+    #[cfg(feature = "gzip")]
     async fn open_reader(
         path: &Path,
         options: FileBackendOptions,
@@ -438,6 +444,7 @@ mod tests {
         Some(file.unwrap())
     }
 
+    #[cfg(feature = "gzip")]
     #[tokio::test]
     async fn reader_reads_tiles() {
         let reader = AsyncPmTilesReader::new_with_path(RASTER_FILE)
@@ -453,6 +460,7 @@ mod tests {
     }
 
     /// The constructors from before the rename still work, with the cache first.
+    #[cfg(feature = "gzip")]
     #[tokio::test]
     #[expect(deprecated, reason = "tests the deprecated names")]
     async fn deprecated_constructors_read_tiles() {
@@ -613,6 +621,7 @@ mod tests {
 
     /// Without `check_modified`, an append is not noticed: reads stay within the length the
     /// file had when it was opened, so every tile stays readable.
+    #[cfg(feature = "gzip")]
     #[tokio::test]
     async fn appending_is_ignored_by_default() {
         let (_dir, path) = copy_fixture();
@@ -625,6 +634,7 @@ mod tests {
         assert!(reader.get_tile(tile()).await.unwrap().is_some());
     }
 
+    #[cfg(feature = "gzip")]
     #[tokio::test]
     async fn appending_is_source_modified() {
         let (_dir, path) = copy_fixture();
@@ -677,6 +687,7 @@ mod tests {
     }
 
     /// Within the interval, reads skip the check, so a change is not noticed yet.
+    #[cfg(feature = "gzip")]
     #[tokio::test]
     async fn appending_is_ignored_within_interval() {
         let (_dir, path) = copy_fixture();
@@ -721,6 +732,7 @@ mod tests {
     /// Renaming another file over the open one is the safe way to update an archive. Without
     /// `check_modified`, the reader keeps reading the old file, until a new reader opens the new
     /// one.
+    #[cfg(feature = "gzip")]
     #[tokio::test]
     async fn replacing_by_rename_keeps_old_file() {
         let (dir, path) = copy_fixture();
@@ -740,7 +752,7 @@ mod tests {
 
     /// A file renamed over the open one is caught by its inode, even with the same length and
     /// modification time.
-    #[cfg(unix)]
+    #[cfg(all(unix, feature = "gzip"))]
     #[tokio::test]
     async fn replacing_by_rename_is_source_modified() {
         let (dir, path) = copy_fixture();
@@ -759,7 +771,7 @@ mod tests {
         ));
     }
 
-    #[cfg(unix)]
+    #[cfg(all(unix, feature = "gzip"))]
     #[tokio::test]
     async fn deleting_is_source_modified() {
         let (_dir, path) = copy_fixture();

@@ -10,7 +10,9 @@ use std::mem;
 use std::num::NonZeroU64;
 
 pub use compressor::Compressor;
-pub(crate) use compressor::{GzipCompressor, NoCompression};
+#[cfg(all(test, feature = "gzip"))]
+pub(crate) use compressor::GzipCompressor;
+pub(crate) use compressor::NoCompression;
 pub use dedup::{CallerKey, ContentHash, DedupMode};
 use twox_hash::{XxHash3_64, XxHash3_128};
 
@@ -165,7 +167,7 @@ impl PmTilesWriter {
     #[must_use]
     pub fn new(tile_type: TileType) -> Self {
         let tile_compressor: Box<dyn Compressor> = match tile_type {
-            TileType::Mvt => Box::new(GzipCompressor::default()),
+            TileType::Mvt => Compression::Gzip.into(),
             TileType::Unknown
             | TileType::Png
             | TileType::Jpeg
@@ -173,7 +175,7 @@ impl PmTilesWriter {
             | TileType::Avif
             | TileType::Mlt => Box::new(NoCompression),
         };
-        let internal_compressor: Box<dyn Compressor> = Box::new(GzipCompressor::default());
+        let internal_compressor: Box<dyn Compressor> = Compression::Gzip.into();
         let header = Header::new(tile_compressor.compression(), tile_type);
         Self {
             header,
@@ -647,7 +649,12 @@ fn into_u32(v: u64) -> PmtResult<u32> {
 }
 
 #[cfg(test)]
-#[cfg(all(feature = "file-async-tokio", feature = "iter", any(unix, windows)))]
+#[cfg(all(
+    feature = "file-async-tokio",
+    feature = "gzip",
+    feature = "iter",
+    any(unix, windows)
+))]
 #[allow(
     clippy::float_cmp,
     reason = "exact round-trips; clippy versions differ on flagging float `assert_eq!`"

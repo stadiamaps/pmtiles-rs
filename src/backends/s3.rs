@@ -103,6 +103,7 @@ mod tests {
     use super::*;
     use crate::backends::test_server::serve_file;
     use crate::tests::RASTER_FILE;
+    #[cfg(feature = "gzip")]
     use crate::{HashMapCache, TileCoord};
 
     fn bucket(server: &ServerGuard) -> Bucket {
@@ -114,6 +115,7 @@ mod tests {
         *bucket.with_path_style()
     }
 
+    #[cfg(feature = "gzip")]
     #[tokio::test]
     async fn reader_reads_tiles() {
         let mut server = Server::new_async().await;

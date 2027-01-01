@@ -32,9 +32,9 @@ Both readers, `AsyncPmTilesReader` and `PmTilesReader`, are always available, as
 `HashMapCache` and `NoCache` directory caches: they need nothing beyond the core dependencies.
 Without any features, `PmTilesReader` reads local files and bytes in memory, and
 `AsyncPmTilesReader` reads through your own `AsyncBackend` on any async runtime, or in a browser.
-Each feature adds something that needs another crate. Only `file-async-tokio` and `iter` are
-enabled by default: most backends pull in large dependency trees, and the AWS SDK alone is a heavy
-build.
+Each feature adds something that needs another crate. Only `file-async-tokio`, `gzip` and `iter`
+are enabled by default: most backends pull in large dependency trees, and the AWS SDK alone is a
+heavy build.
 
 ```bash
 cargo add pmtiles --features http-async,reqwest-rustls,moka,tilejson
@@ -75,13 +75,15 @@ The async reader's backends all run on Tokio:
 - `write`: `PmTilesWriter`, which creates archives.
 - `tilejson`: `parse_tilejson` on either reader and `get_tilejson` on `Header`, which build a
   [TileJSON](https://github.com/mapbox/tilejson-spec) from an archive's header and metadata.
-- `brotli`, `zstd`: reading and writing archives compressed with Brotli or Zstandard. Gzip and
-  uncompressed archives need no feature.
+- `gzip`, `brotli`, `zstd`: reading and writing archives compressed with Gzip (enabled by default),
+  Brotli, or Zstandard. Disable default features if you handle decompression yourself (for example,
+  with the browser's `DecompressionStream` in WebAssembly) and only need uncompressed archives or
+  format parsing (`Header`, `Directory`, `TileId`).
 
 ## WebAssembly
 
-The core library and the `iter`, `write`, `tilejson`, `object-store`, `brotli` and `zstd` features
-build for `wasm32-unknown-unknown`, and the tests run on `wasm32-wasip1`. CI checks both. The
+The core library and the `gzip`, `iter`, `write`, `tilejson`, `object-store`, `brotli` and `zstd`
+features build for `wasm32-unknown-unknown`, and the tests run on `wasm32-wasip1`. CI checks both. The
 local file, `http` and S3 backends and the `moka` cache do not build for wasm yet, so in a
 browser, read archives through `object_store`, `PmTilesReader` over bytes in memory, or your own
 `AsyncBackend`.

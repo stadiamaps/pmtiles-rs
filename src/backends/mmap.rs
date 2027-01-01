@@ -173,8 +173,10 @@ mod tests {
 
     use super::*;
     use crate::tests::RASTER_FILE;
+    #[cfg(feature = "gzip")]
     use crate::{AsyncPmTilesReader, HashMapCache, TileCoord};
 
+    #[cfg(feature = "gzip")]
     #[tokio::test]
     async fn reader_reads_tiles() {
         let tile = TileCoord::new(3, 4, 2).unwrap();

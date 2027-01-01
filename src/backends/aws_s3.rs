@@ -129,6 +129,7 @@ mod tests {
     use super::*;
     use crate::backends::test_server::serve_file;
     use crate::tests::RASTER_FILE;
+    #[cfg(feature = "gzip")]
     use crate::{HashMapCache, TileCoord};
 
     fn client(server: &ServerGuard) -> Client {
@@ -146,6 +147,7 @@ mod tests {
         AwsS3Backend::from(client(server), "tiles".into(), "a.pmtiles".into())
     }
 
+    #[cfg(feature = "gzip")]
     #[tokio::test]
     async fn reader_reads_tiles() {
         let mut server = Server::new_async().await;

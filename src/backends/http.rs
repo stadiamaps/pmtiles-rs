@@ -113,10 +113,14 @@ mod tests {
     use mockito::{Matcher, Server};
 
     use super::*;
+    #[cfg(feature = "gzip")]
     use crate::backends::test_server::serve_file;
+    #[cfg(feature = "gzip")]
     use crate::tests::RASTER_FILE;
+    #[cfg(feature = "gzip")]
     use crate::{HashMapCache, TileCoord};
 
+    #[cfg(feature = "gzip")]
     #[tokio::test]
     async fn reader_reads_tiles() {
         let mut server = Server::new_async().await;
